@@ -17,3 +17,4 @@ defined('ABSPATH') || exit;
 (new \FluentAuth\App\Hooks\Handlers\WPSystemEmailHandler())->register();
 (new \FluentAuth\App\Hooks\Handlers\LoginCustomizerHandler())->register();
 (new \FluentAuth\App\Hooks\Handlers\ServerModeHandler())->register();
+(new \FluentAuth\App\Hooks\Handlers\PasskeyHandler())->register();

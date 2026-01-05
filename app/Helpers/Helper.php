@@ -34,7 +34,12 @@ class Helper
             'disable_admin_bar'       => 'no',
             'disable_bar_roles'       => [
                 'subscriber'
-            ]
+            ],
+            'enable_passkey_login'    => 'no',
+            'passkey_excluded_roles'  => [],
+            'passkey_login_timeout'   => 5,
+            'passkey_login_user_verification' => 'preferred',
+            'passkey_registration_timeout' => 5
         ];
 
         $settings = get_option('__fls_auth_settings');

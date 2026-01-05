@@ -111,6 +111,43 @@
                             </el-form-item>
                         </div>
 
+                        <div class="fls_inner_group" :class="'fls_inner_group_' + settings.enable_passkey_login">
+                            <el-form-item>
+                                <el-checkbox v-model="settings.enable_passkey_login" true-label="yes" false-label="no">
+                                    {{ $t('Enable Passkey Login (WebAuthn)') }}
+                                </el-checkbox>
+                            </el-form-item>
+                            <template v-if="settings.enable_passkey_login == 'yes'">
+                                <el-form-item style="background: white; padding: 10px 20px;">
+                                    <template #label>
+                                        {{ $t('Exclude Passkey Login for specific user roles (Leave blank to enable for all users)') }}
+                                    </template>
+                                    <el-select :placeholder="$t('Select excluded roles')" clearable
+                                               v-model="settings.passkey_excluded_roles" :multiple="true">
+                                        <el-option v-for="role in user_roles" :value="role.id" :label="role.title"
+                                                   :key="role.id"></el-option>
+                                    </el-select>
+                                </el-form-item>
+                                <el-row :gutter="30">
+                                    <el-col :md="12" :sm="24">
+                                        <el-form-item :label="$t('Login Timeout (minutes)')">
+                                            <el-input type="number" v-model="settings.passkey_login_timeout" :min="1" :max="60"/>
+                                            <p>{{ $t('How long the passkey login challenge is valid') }}</p>
+                                        </el-form-item>
+                                    </el-col>
+                                    <el-col :md="12" :sm="24">
+                                        <el-form-item :label="$t('User Verification')">
+                                            <el-select v-model="settings.passkey_login_user_verification">
+                                                <el-option value="required" :label="$t('Required')"></el-option>
+                                                <el-option value="preferred" :label="$t('Preferred')"></el-option>
+                                                <el-option value="discouraged" :label="$t('Discouraged')"></el-option>
+                                            </el-select>
+                                        </el-form-item>
+                                    </el-col>
+                                </el-row>
+                            </template>
+                        </div>
+
                     </div>
 
                     <div class="fls_login_settings">
@@ -321,7 +358,12 @@ export default {
                 email2fa: 'yes',
                 email2fa_roles: ['administrator', 'editor', 'author'],
                 disable_admin_bar: 'yes',
-                disable_bar_roles: ['subscriber']
+                disable_bar_roles: ['subscriber'],
+                enable_passkey_login: 'no',
+                passkey_excluded_roles: [],
+                passkey_login_timeout: 5,
+                passkey_login_user_verification: 'preferred',
+                passkey_registration_timeout: 5
             }
             this.$notify.success('Recommended settings has been applied. Please review and save the settings');
         }

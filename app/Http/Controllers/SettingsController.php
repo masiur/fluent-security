@@ -24,12 +24,67 @@ class SettingsController
             return $settings;
         }
 
+        // Check if passkey login is being enabled and ensure tables exist
+        if (isset($settings['enable_passkey_login']) && $settings['enable_passkey_login'] === 'yes') {
+            self::ensurePasskeyTablesExist();
+        }
+
         update_option('__fls_auth_settings', $settings, false);
 
         return [
             'settings' => $settings,
             'message'  => __('Settings has been updated', 'fluent-security')
         ];
+    }
+
+    private static function ensurePasskeyTablesExist()
+    {
+        require_once(ABSPATH . 'wp-admin/includes/upgrade.php');
+        
+        global $wpdb;
+        $charsetCollate = $wpdb->get_charset_collate();
+
+        // Create webauthns table
+        $webauthnTable = $wpdb->prefix . 'fls_passkeys_webauthns';
+        if ($wpdb->get_var("SHOW TABLES LIKE '$webauthnTable'") != $webauthnTable) {
+            $sql = "CREATE TABLE $webauthnTable (
+                `id` BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
+                `user_id` INT(11) NOT NULL,
+                `credential_id` VARCHAR(255) NOT NULL,
+                `is_active` TINYINT(1) NOT NULL DEFAULT '1',
+                `security_key_name` VARCHAR(255) NOT NULL,
+                `public_key` TEXT NOT NULL,
+                `aaguid` CHAR(36) NOT NULL,
+                `last_used_at` DATETIME DEFAULT NULL,
+                `created_at` TIMESTAMP NULL DEFAULT NULL,
+                `updated_at` TIMESTAMP NULL DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP,
+                PRIMARY KEY (`id`),
+                UNIQUE KEY `fls_passkeys_webauthns_credential_id_unique` (`credential_id`),
+                KEY `fls_passkeys_webauthns_user_id_index` (`user_id`)
+            ) $charsetCollate;";
+            dbDelta($sql);
+        }
+
+        // Create challenges table
+        $challengesTable = $wpdb->prefix . 'fls_passkeys_challenges';
+        if ($wpdb->get_var("SHOW TABLES LIKE '$challengesTable'") != $challengesTable) {
+            $sql = "CREATE TABLE $challengesTable (
+                `id` BIGINT(20) unsigned NOT NULL AUTO_INCREMENT,
+                `user_id` INT(11) DEFAULT NULL,
+                `challenge_type` ENUM('authentication', 'registration') NOT NULL,
+                `challenge` VARCHAR(255) NOT NULL,
+                `fingerprint` VARCHAR(255) NOT NULL,
+                `ip_address` VARCHAR(45) NOT NULL,
+                `expired_at` TIMESTAMP NULL DEFAULT NULL,
+                `used_at` TIMESTAMP NULL DEFAULT NULL,
+                `created_at` TIMESTAMP NULL DEFAULT NULL,
+                `updated_at` TIMESTAMP NULL DEFAULT NULL,
+                PRIMARY KEY (`id`),
+                UNIQUE KEY `fls_passkeys_challenges_challenge_unique` (`challenge`),
+                KEY `fls_passkeys_challenges_user_id_index` (`user_id`)
+            ) $charsetCollate;";
+            dbDelta($sql);
+        }
     }
 
     private static function validateSettings($settings)
@@ -77,6 +132,18 @@ class SettingsController
         if ($settings['email2fa'] == 'yes' && empty($settings['email2fa_roles'])) {
             $errors['email2fa_roles'] = [
                 'required' => 'Two-Factor Authentication roles is required'
+            ];
+        }
+
+        if (isset($settings['passkey_login_timeout']) && ($settings['passkey_login_timeout'] < 1 || $settings['passkey_login_timeout'] > 60)) {
+            $errors['passkey_login_timeout'] = [
+                'invalid' => 'Passkey login timeout must be between 1 and 60 minutes'
+            ];
+        }
+
+        if (isset($settings['passkey_login_user_verification']) && !in_array($settings['passkey_login_user_verification'], ['required', 'preferred', 'discouraged'])) {
+            $errors['passkey_login_user_verification'] = [
+                'invalid' => 'User verification must be required, preferred, or discouraged'
             ];
         }
 

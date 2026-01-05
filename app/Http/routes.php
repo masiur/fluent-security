@@ -46,5 +46,12 @@ $router->get('settings', ['\FluentAuth\App\Http\Controllers\SettingsController',
     ->post('child-sites',['\FluentAuth\App\Http\Controllers\SettingsController', 'saveChildSite'], $permissions)
     ->get('child-sites',['\FluentAuth\App\Http\Controllers\SettingsController', 'getChildSites'], $permissions)
     ->post('child-sites/validate-token', ['\FluentAuth\App\Http\Controllers\SettingsController', 'validateChildSiteToken'], 'fluent_auth_public_route_permission')
-    ->post('install-plugin', ['\FluentAuth\App\Http\Controllers\SettingsController', 'installPlugin'], $permissions);
+    ->post('install-plugin', ['\FluentAuth\App\Http\Controllers\SettingsController', 'installPlugin'], $permissions)
+    ->get('passkey/login-options', ['\FluentAuth\App\Http\Controllers\PasskeyController', 'getLoginOptions'], 'fluent_auth_public_route_permission')
+    ->post('passkey/login', ['\FluentAuth\App\Http\Controllers\PasskeyController', 'login'], 'fluent_auth_public_route_permission')
+    ->get('passkey/registration-options', ['\FluentAuth\App\Http\Controllers\PasskeyController', 'getRegistrationOptions'], $permissions)
+    ->post('passkey/register', ['\FluentAuth\App\Http\Controllers\PasskeyController', 'register'], $permissions)
+    ->get('passkey/list', ['\FluentAuth\App\Http\Controllers\PasskeyController', 'listPasskeys'], $permissions)
+    ->post('passkey/delete', ['\FluentAuth\App\Http\Controllers\PasskeyController', 'deletePasskey'], $permissions)
+    ->post('passkey/toggle', ['\FluentAuth\App\Http\Controllers\PasskeyController', 'togglePasskey'], $permissions);
 
